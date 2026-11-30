@@ -1,26 +1,47 @@
+
+import dotenv from "dotenv";
+dotenv.config({ path: "./db/.env" });
+
 import { MongoClient, ServerApiVersion } from "mongodb";
 
-const uri = process.env.ATLAS_URI || "";
-const client = new MongoClient(uri, {
-  serverApi: {
-    version: ServerApiVersion.v1,
-    strict: true,
-    deprecationErrors: true,
-  },
-});
+const uri = process.env.ATLAS_URI;
 
-try {
-  // Connect the client to the server
-  await client.connect();
-  // Send a ping to confirm a successful connection
-  await client.db("admin").command({ ping: 1 });
-  console.log(
-   "Pinged your deployment. You successfully connected to MongoDB!"
-  );
-} catch(err) {
-  console.error(err);
+if (!uri) {
+    throw new Error("ATLAS_URI is missing. Check your .env file.");
 }
 
-let db = client.db("employees");
+const client = new MongoClient(uri, {
+    serverApi: {
+        version: ServerApiVersion.v1,
+        strict: true,
+        deprecationErrors: true,
+    },
+});
 
-export default db;
+let db;
+
+const connectDB = async () => {
+    try {
+        await client.connect();
+
+        await client.db("admin").command({ ping: 1 });
+
+        db = client.db("employees");
+
+        console.log("MongoDB Connected Successfully!");
+    } catch (error) {
+        console.error("Database connection failed:", error);
+        throw error;
+    }
+};
+
+export { connectDB };
+
+export default {
+    collection: (...args) => {
+        if (!db) {
+            throw new Error("Database is not connected yet.");
+        }
+        return db.collection(...args);
+    },
+};
