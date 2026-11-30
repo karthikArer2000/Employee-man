@@ -1,0 +1,33 @@
+
+services:
+  backend:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    container_name: employee-backend
+    restart: unless-stopped
+    env_file:
+      - ./server/db/.env
+    environment:
+      PORT: 5050
+    expose:
+      - "5050"
+    networks:
+      - employee-network
+
+  frontend:
+    build:
+      context: ./client
+      dockerfile: Dockerfile
+    container_name: employee-frontend
+    restart: unless-stopped
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+    networks:
+      - employee-network
+
+networks:
+  employee-network:
+    driver: bridge
