@@ -1,5 +1,5 @@
 
-name: Employee Management Docker CI
+name: Employee Management Docker CI/CD
 
 on:
   push:
@@ -9,23 +9,44 @@ on:
     branches:
       - main
 
+permissions:
+  contents: read
+  packages: write
+
 jobs:
   docker-build:
-    name: Build Docker Images
+    name: Build and Push Docker Images
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout source code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
-      - name: Build frontend image
-        run: |
-          docker build -t employee-frontend ./client
+      - name: Setup Docker Buildx
+        uses: docker/setup-buildx-action@v3
 
-      - name: Build backend image
-        run: |
-          docker build -t employee-backend ./server
+      - name: Login to GitHub Container Registry
+        if: github.event_name != 'pull_request'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Verify Docker images
-        run: |
-          docker images
+      - name: Build and Push Frontend
+        uses: docker/build-push-action@v6
+        with:
+          context: ./client
+          push: ${{ github.event_name != 'pull_request' }}
+          tags: |
+            ghcr.io/karthikarer2000/employee-management-frontend:latest
+            ghcr.io/karthikarer2000/employee-management-frontend:${{ github.sha }}
+
+      - name: Build and Push Backend
+        uses: docker/build-push-action@v6
+        with:
+          context: ./server
+          push: ${{ github.event_name != 'pull_request' }}
+          tags: |
+            ghcr.io/karthikarer2000/employee-management-backend:latest
+            ghcr.io/karthikarer2000/employee-management-backend:${{ github.sha }}
