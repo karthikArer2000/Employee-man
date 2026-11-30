@@ -1,0 +1,31 @@
+
+name: Employee Management Docker CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  docker-build:
+    name: Build Docker Images
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v4
+
+      - name: Build frontend image
+        run: |
+          docker build -t employee-frontend ./client
+
+      - name: Build backend image
+        run: |
+          docker build -t employee-backend ./server
+
+      - name: Verify Docker images
+        run: |
+          docker images
